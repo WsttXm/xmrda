@@ -18,6 +18,11 @@ BYTE_REPLACEMENTS = (
     (b"gmain", b"xmain"),
     (b"gdbus", b"xdbus"),
 )
+PRESERVED_SYMBOLS = frozenset({
+    "_frida_compiler_backend_build",
+    "_frida_compiler_backend_watch",
+    "_frida_compiler_backend_watch_session_dispose",
+})
 
 
 def rename(name: str) -> str:
@@ -31,6 +36,9 @@ def patch(path: Path) -> None:
 
     symbol_count = 0
     for symbol in binary.symbols:
+        # compiler.vala resolves these plugin ABI entrypoints by their exact names.
+        if symbol.name in PRESERVED_SYMBOLS:
+            continue
         replacement = "main" if symbol.name == "frida_agent_main" else rename(symbol.name)
         if replacement != symbol.name:
             symbol.name = replacement

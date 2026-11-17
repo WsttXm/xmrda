@@ -96,8 +96,10 @@ Linux host session 和 agent container 等调用点将入口名从 `frida_agent_
 符号处理规则为：
 
 - 精确的 `frida_agent_main` 改为 `main`。
-- 其他符号中的 `frida` 改为 `xmrda`，`FRIDA` 改为 `XMRDA`。
+- 除下述保留接口外，其他符号中的 `frida` 改为 `xmrda`，`FRIDA` 改为 `XMRDA`。
 - ELF 动态表中的 SONAME 通过 `DynamicSharedObject.name` 同步改名。
+
+编译后端的三个插件 ABI 接口保留官方名称：`_frida_compiler_backend_build`、`_frida_compiler_backend_watch`、`_frida_compiler_backend_watch_session_dispose`。`src/compiler/compiler.vala` 使用这些完整字符串调用 `resolve_symbol()`；只改后端导出名会使动态入口查找失败，即使编译和打包都通过。这与保留 D-Bus/RPC 协议名称一样，是需要维护的接口约束。
 
 符号名涉及动态字符串表和符号查找数据，修改后由 LIEF 写回 ELF。不能仅根据一个字符串是否等长，就认为任意符号表修改都不需要维护符号查找结构。
 
