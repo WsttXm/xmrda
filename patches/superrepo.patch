@@ -1,0 +1,10 @@
+diff --git a/.gitignore b/.gitignore
+index b956017..194cc95 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -4,3 +4,5 @@
+ /releng/modules/frida-gadget-ios/*.dylib
+ /releng/modules/frida-gadget-ios/node_modules
+ /subprojects/*
++/build-android-*/
++/dist-android/

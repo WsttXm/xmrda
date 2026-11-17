@@ -1,0 +1,88 @@
+name: Build xmrda
+run-name: xmrda 17.16.1 Android arm64 (${{ github.ref_name }})
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build.yml'
+      - 'patches/**'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xmrda-android-arm64-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android-arm64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    env:
+      NDK_VERSION: '29.0.14206865'
+
+    steps:
+      - name: Check out xmrda
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git ninja-build pkg-config \
+            gcc-multilib g++-multilib libc6-dev-i386 flex bison xz-utils
+          python3 -m pip install 'lief==0.17.1'
+
+      - name: Install Android NDK r29
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Fetch official Frida 17.16.1
+        run: python3 scripts/build.py fetch
+
+      - name: Apply xmrda patches
+        run: python3 scripts/build.py patch
+
+      - name: Build and package Android arm64 server
+        run: |
+          set -o pipefail
+          python3 scripts/build.py build 2>&1 | tee build-android-arm64.log
+
+      - name: Upload Android arm64 server
+        uses: actions/upload-artifact@v7
+        with:
+          name: xmrda-server-17.16.1-android-arm64
+          path: |
+            dist-android/xmrda-server-17.16.1-android-arm64.xz
+            dist-android/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            build-android-arm64.log
+            frida/build-android-arm64/**/meson-logs/meson-log.txt
+          if-no-files-found: warn
+          retention-days: 7
