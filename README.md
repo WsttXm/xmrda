@@ -11,6 +11,8 @@ xmrda 是基于官方 **Frida 17.16.1** 的 Android arm64 server 构建项目。
 - `xmrda-server-17.16.1-android-arm64.xz`
 - `SHA256SUMS`
 
+当前版本已通过 [Actions 编译、ELF64/AArch64 检查和打包](https://github.com/WsttXm/xmrda/actions/runs/44135813036)。尚未进行真机运行测试。
+
 下载的 Artifact 是 ZIP 容器，解包后再用 `xz` 解压 server：
 
 ```bash
